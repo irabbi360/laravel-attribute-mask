@@ -26,7 +26,7 @@ composer require irabbi360/laravel-attribute-mask
 You can publish the config file with:
 
 ```bash
-php artisan vendor:publish --tag="laravel-attribute-mask-config"
+php artisan vendor:publish --tag="attribute-mask-config"
 ```
 
 ## Configuration
@@ -59,6 +59,8 @@ return [
 
 ## Usage
 
+### Basic Usage - Property-Based
+
 Add the `HasMaskedAttributes` trait to your model and define `$maskable` array:
 
 ```php
@@ -73,14 +75,124 @@ class User extends Model
 }
 ```
 
-Now when you retrieve a user:
+### Method-Based (Recommended)
+
+Define maskable attributes using the `maskables()` method:
+
+```php
+use Irabbi360\LaravelAttributeMask\Concern\HasMaskedAttributes;
+use Illuminate\Database\Eloquent\Model;
+
+class User extends Model
+{
+    use HasMaskedAttributes;
+    
+    /**
+     * Get the attributes that should be maskable.
+     *
+     * @return array<string, string>
+     */
+    protected function maskables(): array
+    {
+        return [
+            'email',
+            'phone',
+            'phone_number',
+            'mobile',
+            'ssn',
+        ];
+    }
+}
+```
+
+### Retrieving Masked Attributes
+
+When you retrieve a user, sensitive attributes are automatically masked:
 
 ```php
 $user = User::find(1);
 
-$user->email;  // j**n@example.com (instead of john@example.com)
-$user->phone;  // 123***90 (instead of 1234567890)
+// Email masking (default: show_domain=true, show_start=1, show_end=1)
+$user->email;  // t**t@example.com (instead of test@example.com)
+
+// Phone masking (auto-detected by column name)
+$user->phone;          // 123***90 (instead of 1234567890)
+$user->phone_number;   // 555***7890 (instead of 5551234567)
+$user->mobile;         // 987***10 (instead of 9876543210)
+
+// Text masking
 $user->ssn;    // 123***789 (instead of 123456789)
+```
+
+### Email Masking Examples
+
+#### With `show_domain: true` (Default)
+```php
+// Config
+'email_masking' => [
+    'show_domain' => true,
+    'show_start' => 1,
+    'show_end' => 1,
+],
+
+// Results
+'test@example.com'      → 't**t@example.com'
+'john.doe@example.com'  → 'j**e@example.com'
+'admin@company.co.uk'   → 'a***n@company.co.uk'
+```
+
+#### With `show_domain: false`
+```php
+// Config
+'email_masking' => [
+    'show_domain' => false,
+    'show_start' => 1,
+    'show_end' => 1,
+],
+
+// Results
+'test@example.com'      → 't*********s@******'
+'john.doe@example.com'  → 'j**e************e@******'
+'admin@company.co.uk'   → 'a***n************n@******'
+```
+
+### Phone Number Masking
+
+The package automatically detects phone fields by column name:
+
+```php
+// Supported column names:
+'phone', 'phone_number', 'mobile', 'mobile_number', 
+'telephone', 'cell', 'cell_phone'
+
+// Config
+'phone_masking' => [
+    'show_start' => 3,  // Show first 3 digits
+    'show_end' => 2,    // Show last 2 digits
+    'patterns' => ['phone', 'phone_number', 'mobile', ...],
+],
+
+// Results
+'1234567890'      → '123****90'
+'+1-555-123-4567' → '+155-***-45'
+'(555) 987-6543'  → '(555) ***-45'
+```
+
+### Text Masking
+
+For general text attributes:
+
+```php
+// Config
+'text_masking' => [
+    'show_start' => 3,
+    'show_end' => 3,
+],
+
+// Results
+'123456789'    → '123***789'
+'secretpassword' → 'sec********rd'
+'API_KEY_12345' → 'API***345'
 ```
 
 ### Customizing the Mask Character
@@ -88,15 +200,87 @@ $user->ssn;    // 123***789 (instead of 123456789)
 Change the character used for masking in the config:
 
 ```php
-'mask_char' => '#',  // Now shows as j##n@example.com
+'mask_char' => '#',
+```
+
+Results:
+```php
+// Before
+'test@example.com'  → 't**t@example.com'
+
+// After with mask_char '#'
+'test@example.com'  → 't##t@example.com'
 ```
 
 ### Disabling Masking
 
-Globally disable masking or check in config:
+Disable masking globally:
 
 ```php
 'enabled' => false,  // Masking disabled globally
+```
+
+Or disable for specific retrieval:
+
+```php
+// Temporarily disable masking
+config(['attribute-mask.enabled' => false]);
+
+$user = User::find(1);
+$user->email;  // Returns unmasked: test@example.com
+
+// Re-enable
+config(['attribute-mask.enabled' => true]);
+```
+
+### Advanced Configuration
+
+Customize show_start and show_end for each masking type:
+
+```php
+// Show more of email name
+'email_masking' => [
+    'show_domain' => true,
+    'show_start' => 3,  // Show first 3 characters
+    'show_end' => 2,    // Show last 2 characters
+],
+
+// Results
+'john.doe@example.com' → 'joh****oe@example.com'
+'test@example.com'     → 'tes*@example.com'
+
+// Show less of phone number
+'phone_masking' => [
+    'show_start' => 1,
+    'show_end' => 1,
+    'patterns' => ['phone', 'phone_number', 'mobile', ...],
+],
+
+// Results
+'1234567890' → '1********0'
+'555-123-4567' → '5-****-67'
+```
+
+### Custom Phone Patterns
+
+Add custom phone column names to auto-detection:
+
+```php
+'phone_masking' => [
+    'show_start' => 3,
+    'show_end' => 2,
+    'patterns' => [
+        'phone',
+        'phone_number',
+        'mobile',
+        'mobile_number',
+        'telephone',
+        'cell',
+        'cell_phone',
+        'whatsapp',  // Custom pattern
+        'fax_number', // Custom pattern
+    ],
+],
 ```
 
 ## Testing
@@ -105,14 +289,6 @@ Globally disable masking or check in config:
 composer test
 ```
 
-The package includes comprehensive test suites:
-
-- **Text Masking Tests** - Validates text attribute masking
-- **Email Masking Tests** - Tests email-specific masking logic
-- **Phone Masking Tests** - Tests phone number detection and masking
-- **Global Configuration Tests** - Tests overall configuration behavior
-
-All tests (21 passing) ensure the masking functionality works correctly across different scenarios.
 
 ## Changelog
 

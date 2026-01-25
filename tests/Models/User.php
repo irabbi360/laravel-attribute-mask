@@ -27,16 +27,24 @@ class User extends Model
 
     public $timestamps = false;
 
-    protected array $maskable = [
-        'email',
-        'phone',
-        'phone_number',
-        'mobile',
-        'mobile_number',
-        'telephone',
-        'cell',
-        'cell_phone',
-        'ssn',
-        'api_key',
-    ];
+    /**
+     * Get the attributes that should be maskable.
+     *
+     * @return array<string, string>
+     */
+    protected function maskables(): array
+    {
+        return [
+            'email',
+            'phone',
+            'phone_number',
+            'mobile',
+            'mobile_number',
+            'telephone',
+            'cell',
+            'cell_phone',
+            'ssn',
+            'api_key',
+        ];
+    }
 }

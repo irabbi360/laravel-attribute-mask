@@ -23,10 +23,24 @@ trait HasMaskedAttributes
             return false;
         }
 
-        return property_exists($this, 'maskable')
-            && in_array($key, $this->maskable, true)
+        return in_array($key, $this->getMaskableAttributes(), true)
             && is_string($value)
             && $value !== '';
+    }
+
+    /**
+     * Get the attributes that should be masked.
+     * Checks for maskables() method first, then falls back to $maskable property.
+     *
+     * @return array
+     */
+    protected function getMaskableAttributes(): array
+    {
+        if (method_exists($this, 'maskables')) {
+            return $this->maskables();
+        }
+
+        return property_exists($this, 'maskable') ? $this->maskable : [];
     }
 
     protected function maskValue(string $key, string $value): string
