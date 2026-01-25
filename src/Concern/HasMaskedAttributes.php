@@ -1,0 +1,127 @@
+<?php
+
+namespace Irabbi360\LaravelAttributeMask\Concern;
+
+use Illuminate\Support\Str;
+
+trait HasMaskedAttributes
+{
+    public function getAttributeValue($key)
+    {
+        $value = parent::getAttributeValue($key);
+
+        if ($this->shouldMaskAttribute($key, $value)) {
+            return $this->maskValue($key, $value);
+        }
+
+        return $value;
+    }
+
+    protected function shouldMaskAttribute(string $key, mixed $value): bool
+    {
+        if (!config('attribute-mask.enabled', true)) {
+            return false;
+        }
+
+        return property_exists($this, 'maskable')
+            && in_array($key, $this->maskable, true)
+            && is_string($value)
+            && $value !== '';
+    }
+
+    protected function maskValue(string $key, string $value): string
+    {
+        if (Str::contains($value, '@')) {
+            return $this->maskEmail($value);
+        }
+
+        if (Str::contains($value, ['+', '-']) && is_numeric(str_replace(['+', '-', ' ', '(', ')'], '', $value))) {
+            return $this->maskPhone($value);
+        }
+
+        return $this->maskText($value);
+    }
+
+    protected function maskEmail(string $email): string
+    {
+        $config = config('attribute-mask.email_masking', []);
+        $maskChar = config('attribute-mask.mask_char', '*');
+
+        [$name, $domain] = explode('@', $email, 2);
+
+        $showStart = $config['show_start'] ?? 1;
+        $showEnd = $config['show_end'] ?? 1;
+        $showDomain = $config['show_domain'] ?? true;
+
+        $length = strlen($name);
+        if ($length <= ($showStart + $showEnd)) {
+            $maskedName = str_repeat($maskChar, $length);
+        } else {
+            $maskedName = substr($name, 0, $showStart)
+                . str_repeat($maskChar, $length - ($showStart + $showEnd))
+                . substr($name, -$showEnd);
+        }
+
+        return $showDomain ? $maskedName . '@' . $domain : $maskedName . '@' . str_repeat($maskChar, strlen($domain));
+    }
+
+    protected function maskPhone(string $phone): string
+    {
+        $config = config('attribute-mask.phone_masking', []);
+        $maskChar = config('attribute-mask.mask_char', '*');
+
+        $showStart = $config['show_start'] ?? 3;
+        $showEnd = $config['show_end'] ?? 2;
+
+        // Extract only digits
+        $digits = preg_replace('/\D/', '', $phone);
+        $length = strlen($digits);
+
+        if ($length <= ($showStart + $showEnd)) {
+            $masked = str_repeat($maskChar, $length);
+        } else {
+            $masked = substr($digits, 0, $showStart)
+                . str_repeat($maskChar, $length - ($showStart + $showEnd))
+                . substr($digits, -$showEnd);
+        }
+
+        // Preserve original format
+        return $this->applyPhoneFormat($phone, $masked);
+    }
+
+    protected function applyPhoneFormat(string $original, string $masked): string
+    {
+        $result = '';
+        $maskedIndex = 0;
+
+        foreach (str_split($original) as $char) {
+            if (is_numeric($char)) {
+                $result .= $masked[$maskedIndex] ?? '*';
+                $maskedIndex++;
+            } else {
+                $result .= $char;
+            }
+        }
+
+        return $result;
+    }
+
+    protected function maskText(string $value, ?int $start = null, ?int $end = null): string
+    {
+        $config = config('attribute-mask.text_masking', []);
+        $maskChar = config('attribute-mask.mask_char', '*');
+
+        $start = $start ?? ($config['show_start'] ?? 3);
+        $end = $end ?? ($config['show_end'] ?? 3);
+
+        $length = strlen($value);
+
+        if ($length <= ($start + $end)) {
+            return str_repeat($maskChar, $length);
+        }
+
+        return substr($value, 0, $start)
+            . str_repeat($maskChar, $length - ($start + $end))
+            . substr($value, -$end);
+    }
+}
