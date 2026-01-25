@@ -35,11 +35,36 @@ trait HasMaskedAttributes
             return $this->maskEmail($value);
         }
 
-        if (Str::contains($value, ['+', '-']) && is_numeric(str_replace(['+', '-', ' ', '(', ')'], '', $value))) {
+        if ($this->isPhoneField($key, $value)) {
             return $this->maskPhone($value);
         }
 
         return $this->maskText($value);
+    }
+
+    protected function isPhoneField(string $key, string $value): bool
+    {
+        // Check if column name matches phone patterns
+        $patterns = config('attribute-mask.phone_masking.patterns', [
+            'phone',
+            'phone_number',
+            'mobile',
+            'mobile_number',
+            'telephone',
+            'cell',
+            'cell_phone',
+        ]);
+
+        $lowerKey = strtolower($key);
+        foreach ($patterns as $pattern) {
+            if (Str::is($pattern, $lowerKey)) {
+                return true;
+            }
+        }
+
+        // Fallback: check if value looks like a phone number
+        return Str::contains($value, ['+', '-', '(', ')']) && 
+               is_numeric(str_replace(['+', '-', ' ', '(', ')', '.'], '', $value));
     }
 
     protected function maskEmail(string $email): string

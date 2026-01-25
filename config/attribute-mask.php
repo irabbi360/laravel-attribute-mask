@@ -52,11 +52,21 @@ return [
     | Configure how phone numbers are masked.
     | 'show_start' => number of digits to show at start
     | 'show_end' => number of digits to show at end
+    | 'patterns' => column name patterns to auto-detect phone fields
     |
     */
     'phone_masking' => [
         'show_start' => 3,  // Show first 3 digits
         'show_end' => 2,    // Show last 2 digits
+        'patterns' => [
+            'phone',
+            'phone_number',
+            'mobile',
+            'mobile_number',
+            'telephone',
+            'cell',
+            'cell_phone',
+        ],
     ],
 
     /*

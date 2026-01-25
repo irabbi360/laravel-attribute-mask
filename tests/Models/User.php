@@ -13,6 +13,12 @@ class User extends Model
         'name',
         'email',
         'phone',
+        'phone_number',
+        'mobile',
+        'mobile_number',
+        'telephone',
+        'cell',
+        'cell_phone',
         'ssn',
         'api_key',
     ];
@@ -24,6 +30,12 @@ class User extends Model
     protected array $maskable = [
         'email',
         'phone',
+        'phone_number',
+        'mobile',
+        'mobile_number',
+        'telephone',
+        'cell',
+        'cell_phone',
         'ssn',
         'api_key',
     ];

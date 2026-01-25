@@ -42,6 +42,15 @@ class TestCase extends Orchestra
             'phone_masking' => [
                 'show_start' => 3,
                 'show_end' => 2,
+                'patterns' => [
+                    'phone',
+                    'phone_number',
+                    'mobile',
+                    'mobile_number',
+                    'telephone',
+                    'cell',
+                    'cell_phone',
+                ],
             ],
             'url_masking' => [
                 'show_protocol' => true,

@@ -11,6 +11,12 @@ describe('Email Masking', function () {
             $table->string('name')->nullable();
             $table->string('email')->nullable();
             $table->string('phone')->nullable();
+            $table->string('phone_number')->nullable();
+            $table->string('mobile')->nullable();
+            $table->string('mobile_number')->nullable();
+            $table->string('telephone')->nullable();
+            $table->string('cell')->nullable();
+            $table->string('cell_phone')->nullable();
             $table->string('ssn')->nullable();
             $table->string('api_key')->nullable();
         });
