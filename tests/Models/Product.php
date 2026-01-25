@@ -4,8 +4,9 @@ namespace Irabbi360\LaravelAttributeMask\Tests\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Irabbi360\LaravelAttributeMask\Concern\HasMaskedAttributes;
+use Irabbi360\LaravelAttributeMask\Concern\PropertyMaskable;
 
-class Product extends Model
+class Product extends Model implements PropertyMaskable
 {
     use HasMaskedAttributes;
 

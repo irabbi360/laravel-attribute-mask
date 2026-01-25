@@ -4,8 +4,9 @@ namespace Irabbi360\LaravelAttributeMask\Tests\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Irabbi360\LaravelAttributeMask\Concern\HasMaskedAttributes;
+use Irabbi360\LaravelAttributeMask\Concern\Maskable;
 
-class User extends Model
+class User extends Model implements Maskable
 {
     use HasMaskedAttributes;
 
@@ -32,7 +33,7 @@ class User extends Model
      *
      * @return array<string, string>
      */
-    protected function maskables(): array
+    public function maskables(): array
     {
         return [
             'email',

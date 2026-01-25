@@ -4,6 +4,9 @@ namespace Irabbi360\LaravelAttributeMask\Concern;
 
 use Illuminate\Support\Str;
 
+/**
+ * @property array $maskable The attributes that should be masked (property-based approach)
+ */
 trait HasMaskedAttributes
 {
     public function getAttributeValue($key)
