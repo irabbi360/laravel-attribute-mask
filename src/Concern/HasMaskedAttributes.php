@@ -5,6 +5,21 @@ namespace Irabbi360\LaravelAttributeMask\Concern;
 use Illuminate\Support\Str;
 
 /**
+ * Trait for masking sensitive model attributes.
+ *
+ * When using this trait, models MUST implement one of the following:
+ * 1. Define a `maskables()` method that returns an array of attribute names to mask
+ * 2. Define a `$maskable` property with an array of attribute names to mask
+ *
+ * Example using maskables() method:
+ *     public function maskables(): array
+ *     {
+ *         return ['email', 'phone'];
+ *     }
+ *
+ * Example using $maskable property:
+ *     protected $maskable = ['email', 'phone'];
+ *
  * @property array $maskable The attributes that should be masked (property-based approach)
  */
 trait HasMaskedAttributes
@@ -36,14 +51,22 @@ trait HasMaskedAttributes
      * Checks for maskables() method first, then falls back to $maskable property.
      *
      * @return array
+     * @throws \RuntimeException If neither maskables() method nor $maskable property is defined
      */
     protected function getMaskableAttributes(): array
     {
         if (method_exists($this, 'maskables')) {
+            /** @phpstan-ignore-next-line */
             return $this->maskables();
         }
 
-        return property_exists($this, 'maskable') ? $this->maskable : [];
+        if (property_exists($this, 'maskable')) {
+            return $this->maskable;
+        }
+
+        throw new \RuntimeException(
+            'Model ' . static::class . ' must implement either maskables() method or define $maskable property when using HasMaskedAttributes trait.'
+        );
     }
 
     protected function maskValue(string $key, string $value): string
